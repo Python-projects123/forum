@@ -6,6 +6,7 @@ const BOARDS = [
   { slug: "help",      name: "Help",      description: "Ask a question, get an answer." },
   { slug: "showcase",  name: "Showcase",  description: "Share something you made." },
   { slug: "off-topic", name: "Off-topic", description: "Games, music, whatever's on your mind." },
+  { slug: "cookie-empire", name: "Cookie Empire", description: "Strategies, progress and ideas for Cookie Empire." },
 ];
 
 const GISCUS = {

@@ -11,6 +11,7 @@ const manage = {
   viewer: null,
   comments: [],
   editingId: null,
+  draft: null,
   confirmingId: null,
   notice: "",
 };
@@ -37,7 +38,7 @@ function signIn() {
 
 function signOut(notice = "") {
   localStorage.removeItem(TOKEN_KEY);
-  Object.assign(manage, { token: null, viewer: null, comments: [], editingId: null, confirmingId: null, notice });
+  Object.assign(manage, { token: null, viewer: null, comments: [], editingId: null, draft: null, confirmingId: null, notice });
   els.panel.hidden = !notice;
   render();
 }
@@ -96,7 +97,7 @@ async function saveEdit(id, body) {
     `mutation($id: ID!, $body: String!) { updateDiscussionComment(input: { commentId: $id, body: $body }) { comment { id } } }`,
     { id, body },
   );
-  manage.editingId = null;
+  stopEditing();
   manage.notice = "Comment saved.";
   await afterChange();
 }
@@ -173,20 +174,33 @@ function renderComment(comment) {
   item.append(meta);
 
   if (manage.editingId === comment.id) {
+    // The draft lives in state so a refresh while typing doesn't wipe it.
+    if (manage.draft === null) manage.draft = comment.body;
     const area = document.createElement("textarea");
-    area.value = comment.body;
-    area.rows = Math.min(12, Math.max(3, comment.body.split("\n").length + 1));
-    area.setAttribute("aria-label", "Edit comment");
+    area.value = manage.draft;
+    area.rows = Math.min(12, Math.max(3, manage.draft.split("\n").length + 1));
+    area.setAttribute("aria-label", "Edit comment. Ctrl+Enter saves, Escape cancels.");
+    area.addEventListener("input", () => { manage.draft = area.value; });
+
     const actions = document.createElement("div");
     actions.className = "mine-actions";
-    const save = button("Save", async () => {
+    const submit = async () => {
       if (!area.value.trim()) return area.focus();
       save.disabled = true;
       await saveEdit(comment.id, area.value).catch(showError);
-    }, "primary");
-    actions.append(save, button("Cancel", () => { manage.editingId = null; render(); }, "quiet"));
+    };
+    const cancel = () => { stopEditing(); render(); };
+    const save = button("Save", submit, "primary");
+    area.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); }
+      if (event.key === "Escape") { event.preventDefault(); cancel(); }
+    });
+    actions.append(save, button("Cancel", cancel, "quiet"));
     item.append(area, actions);
-    queueMicrotask(() => area.focus());
+    queueMicrotask(() => {
+      area.focus();
+      area.setSelectionRange(area.value.length, area.value.length);
+    });
     return item;
   }
 
@@ -207,10 +221,10 @@ function renderComment(comment) {
     actions.append(ask, confirm, button("Keep", () => { manage.confirmingId = null; render(); }, "quiet"));
   } else {
     if (comment.viewerCanUpdate) {
-      actions.append(button("Edit", () => { Object.assign(manage, { editingId: comment.id, confirmingId: null, notice: "" }); render(); }, "quiet"));
+      actions.append(button("Edit", () => { Object.assign(manage, { editingId: comment.id, draft: null, confirmingId: null, notice: "" }); render(); }, "quiet"));
     }
     if (comment.viewerCanDelete) {
-      actions.append(button("Delete", () => { Object.assign(manage, { confirmingId: comment.id, editingId: null, notice: "" }); render(); }, "quiet"));
+      actions.append(button("Delete", () => { stopEditing(); Object.assign(manage, { confirmingId: comment.id, notice: "" }); render(); }, "quiet"));
     }
   }
   item.append(actions);
@@ -237,18 +251,40 @@ function startManage() {
     render();
   });
 
-  // giscus reports the board's discussion once it exists.
+  // giscus reports the board's discussion once it exists, and again as it changes.
+  // Reload the panel when the board is first found or someone posts.
+  let lastCount = null;
   window.addEventListener("message", (event) => {
     if (event.origin !== "https://giscus.app") return;
-    const url = event.data?.giscus?.discussion?.url;
-    const number = Number(url?.split("/").pop());
-    if (!number || number === manage.discussionNumber) return;
+    const discussion = event.data?.giscus?.discussion;
+    const number = Number(discussion?.url?.split("/").pop());
+    if (!number) return;
+    const count = (discussion.totalCommentCount ?? 0) + (discussion.totalReplyCount ?? 0);
+    if (number === manage.discussionNumber && count === lastCount) return;
     manage.discussionNumber = number;
+    lastCount = count;
     loadComments().catch(showError);
+  });
+
+  // Don't lose an unsaved edit by navigating away.
+  window.addEventListener("beforeunload", (event) => {
+    if (manage.editingId && manage.draft !== null && manage.draft !== currentBody(manage.editingId)) {
+      event.preventDefault();
+    }
   });
 
   render();
   if (manage.token) loadComments().catch(showError);
 }
 
-if (els.toggle) startManage();
+function stopEditing() {
+  manage.editingId = null;
+  manage.draft = null;
+}
+
+function currentBody(id) {
+  return manage.comments.find((c) => c.id === id)?.body;
+}
+
+// Only on a real board page (app.js marks it); a bad board link has no panel.
+if (els.toggle && document.body.dataset.board) startManage();

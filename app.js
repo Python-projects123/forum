@@ -26,12 +26,17 @@ function renderBoard() {
   const description = document.getElementById("board-description");
 
   if (!board) {
+    document.title = "Board not found · Forum";
     title.textContent = "Board not found";
-    description.textContent = "That board doesn't exist.";
+    description.textContent = "That board doesn't exist. Go back to all boards to pick another.";
+    document.querySelector(".board-bar")?.remove();
+    document.getElementById("mine")?.remove();
     return;
   }
 
+  document.body.dataset.board = board.slug;
   document.title = `${board.name} · Forum`;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", `${board.name}: ${board.description}`);
   title.textContent = board.name;
   description.textContent = board.description;
 
