@@ -16,3 +16,7 @@ Add a line to `BOARDS` in `boards.js`, then commit and push.
 ## Moderate
 
 Use the repo's Discussions tab on GitHub. You can edit, hide or delete comments there, lock a discussion, or block a user.
+
+## Editing and deleting comments
+
+The giscus comment box can't edit or delete comments. Once a board has a post, its page shows an **Edit or delete your comments** link that opens the board's discussion on GitHub. There, people can use the ... menu on their own comments to edit or delete them.

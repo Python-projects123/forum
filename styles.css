@@ -75,3 +75,21 @@ footer a:hover { color: #f97316; }
 @media (max-width: 520px) {
   #boards a { flex-direction: column; gap: 4px; }
 }
+
+.board-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.manage {
+  font-size: 13px;
+  color: #8a8a8a;
+  border: 1px solid #2a2a2a;
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+.manage:hover, .manage:focus-visible { color: #f97316; border-color: #f97316; }
+.manage[hidden] { display: none; }
