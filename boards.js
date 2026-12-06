@@ -1,0 +1,16 @@
+// Forum configuration. Add a board by adding one line to BOARDS.
+// Each board is stored as one GitHub Discussion, created on its first post.
+
+const BOARDS = [
+  { slug: "general",   name: "General",   description: "Anything that doesn't fit somewhere else." },
+  { slug: "help",      name: "Help",      description: "Ask a question, get an answer." },
+  { slug: "showcase",  name: "Showcase",  description: "Share something you made." },
+  { slug: "off-topic", name: "Off-topic", description: "Games, music, whatever's on your mind." },
+];
+
+const GISCUS = {
+  repo: "Python-projects123/forum",
+  repoId: "REPO_ID",
+  category: "Announcements",
+  categoryId: "CATEGORY_ID",
+};

@@ -1,0 +1,18 @@
+# Forum
+
+A static forum hosted on GitHub Pages: https://python-projects123.github.io/forum
+
+There's no server. Posts are stored in this repo's GitHub Discussions and shown on the site with [giscus](https://giscus.app). Visitors sign in with GitHub to post.
+
+## How it works
+
+- Each board is one discussion in the **Announcements** category, created when someone first posts on that board.
+- A top-level comment is a topic. Replies to it are the thread.
+
+## Add a board
+
+Add a line to `BOARDS` in `boards.js`, then commit and push.
+
+## Moderate
+
+Use the repo's Discussions tab on GitHub. You can edit, hide or delete comments there, lock a discussion, or block a user.
