@@ -17,11 +17,13 @@
 
     <div class="board-bar">
       <p class="label">Each comment below is a topic. Reply to join its thread.</p>
-      <a class="manage" id="manage" href="#" target="_blank" rel="noopener" hidden>Edit or delete your comments</a>
+      <button class="manage" id="mine-toggle" type="button">Sign in to edit your comments</button>
     </div>
+    <section class="mine" id="mine" aria-label="Your comments" hidden></section>
     <div id="thread"></div>
   </main>
   <script src="boards.js"></script>
   <script src="app.js"></script>
+  <script src="manage.js"></script>
 </body>
 </html>

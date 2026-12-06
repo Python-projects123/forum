@@ -14,3 +14,6 @@ const GISCUS = {
   category: "Announcements",
   categoryId: "DIC_kwDOWJTJuc4DM1BD",
 };
+
+// Sign-in helper for editing and deleting comments (Cloudflare Pages project in auth/).
+const AUTH_URL = "https://forum-auth.pages.dev";

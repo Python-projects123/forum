@@ -57,21 +57,6 @@ function renderBoard() {
     script.setAttribute(key, value);
   }
   document.getElementById("thread").append(script);
-  showManageLink();
-}
-
-// giscus can't edit or delete comments itself, so link to the board's
-// GitHub discussion, where people can edit or delete their own comments.
-// giscus only sends this metadata once the board has at least one post.
-function showManageLink() {
-  const manage = document.getElementById("manage");
-  window.addEventListener("message", (event) => {
-    if (event.origin !== "https://giscus.app") return;
-    const discussion = event.data?.giscus?.discussion;
-    if (!discussion?.url) return;
-    manage.href = discussion.url;
-    manage.hidden = false;
-  });
 }
 
 if (document.getElementById("boards")) renderBoardList();
