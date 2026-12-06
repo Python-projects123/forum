@@ -19,7 +19,60 @@ const manage = {
 const els = {
   toggle: document.getElementById("mine-toggle"),
   panel: document.getElementById("mine"),
+  upload: document.getElementById("upload-image"),
+  file: document.getElementById("upload-file"),
 };
+
+// Image uploads go through the sign-in helper, which saves them into the forum repo.
+const UPLOAD_MAX = 25 * 1024 * 1024;
+
+async function uploadImage(file) {
+  if (file.size > UPLOAD_MAX) throw new Error("Images can be up to 25 MB.");
+  const response = await fetch(`${AUTH_URL}/upload`, {
+    method: "POST",
+    headers: { Authorization: `bearer ${manage.token}`, "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    signOut(data.error || "Your sign-in expired. Sign in again to upload images.");
+    throw new Error("signed-out");
+  }
+  if (!response.ok) throw new Error(data.error || `the upload failed (${response.status})`);
+  const alt = file.name.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "") || "image";
+  return `![${alt}](${data.url})`;
+}
+
+// Opens the file picker; resolves with the chosen file, or null if cancelled.
+function pickImage() {
+  return new Promise((resolve) => {
+    els.file.value = "";
+    els.file.onchange = () => resolve(els.file.files[0] || null);
+    els.file.oncancel = () => resolve(null);
+    els.file.click();
+  });
+}
+
+async function uploadFromBoard() {
+  if (!manage.token) return signIn();
+  const file = await pickImage();
+  if (!file) return;
+  els.panel.hidden = false;
+  els.upload.disabled = true;
+  manage.notice = `Uploading ${file.name}…`;
+  render();
+  try {
+    const markdown = await uploadImage(file);
+    const copied = await navigator.clipboard?.writeText(markdown).then(() => true, () => false);
+    manage.notice = `Image uploaded. ${copied ? "Its link is copied, so paste" : "Paste"} this into your comment: ${markdown}`;
+  } catch (error) {
+    if (error.message === "signed-out") return;
+    manage.notice = `That didn't work: ${error.message}`;
+  } finally {
+    els.upload.disabled = false;
+  }
+  render();
+}
 
 // Sign-in
 
@@ -195,7 +248,25 @@ function renderComment(comment) {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); }
       if (event.key === "Escape") { event.preventDefault(); cancel(); }
     });
-    actions.append(save, button("Cancel", cancel, "quiet"));
+    const addImage = button("Add image", async () => {
+      const at = area.selectionStart ?? manage.draft.length;
+      const file = await pickImage();
+      if (!file) return;
+      addImage.disabled = true;
+      addImage.textContent = "Uploading…";
+      try {
+        const markdown = await uploadImage(file);
+        const text = manage.draft;
+        const before = text.slice(0, at);
+        const spacer = before && !before.endsWith("\n") ? "\n" : "";
+        manage.draft = `${before}${spacer}${markdown}\n${text.slice(at)}`;
+        manage.notice = "";
+        render();
+      } catch (error) {
+        showError(error);
+      }
+    }, "quiet");
+    actions.append(save, addImage, button("Cancel", cancel, "quiet"));
     item.append(area, actions);
     queueMicrotask(() => {
       area.focus();
@@ -206,7 +277,7 @@ function renderComment(comment) {
 
   const body = document.createElement("p");
   body.className = "mine-body";
-  body.textContent = comment.body;
+  body.append(...linkify(comment.body));
   item.append(body);
 
   const actions = document.createElement("div");
@@ -231,6 +302,48 @@ function renderComment(comment) {
   return item;
 }
 
+// Links in comment text. A typed web address starts as plain text and becomes a
+// link once its site answers. Browsers hide other sites' responses, so this can
+// tell that a site exists, not whether that exact page does.
+const URL_PATTERN = /https?:\/\/[^\s<>()[\]"']+[^\s<>()[\]"'.,!?;:]/g;
+const reachable = new Map(); // url -> Promise<boolean>
+
+function checkReachable(url) {
+  if (!reachable.has(url)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    reachable.set(url, fetch(url, { method: "HEAD", mode: "no-cors", signal: controller.signal, referrerPolicy: "no-referrer" })
+      .then(() => true, () => false)
+      .finally(() => clearTimeout(timer)));
+  }
+  return reachable.get(url);
+}
+
+function linkify(text) {
+  const parts = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_PATTERN)) {
+    if (match.index > last) parts.push(document.createTextNode(text.slice(last, match.index)));
+    const url = match[0];
+    const span = document.createElement("span");
+    span.textContent = url;
+    checkReachable(url).then((ok) => {
+      if (!ok || !span.isConnected) return;
+      const link = document.createElement("a");
+      link.className = "text-link";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer nofollow";
+      link.textContent = url;
+      span.replaceWith(link);
+    });
+    parts.push(span);
+    last = match.index + url.length;
+  }
+  if (last < text.length) parts.push(document.createTextNode(text.slice(last)));
+  return parts;
+}
+
 function showError(error) {
   if (error.message === "signed-out") return;
   manage.notice = `That didn't work: ${error.message}`;
@@ -243,6 +356,8 @@ function startManage() {
   takeTokenFromUrl();
   manage.token = localStorage.getItem(TOKEN_KEY);
   els.panel.hidden = !manage.token;
+
+  els.upload.addEventListener("click", uploadFromBoard);
 
   els.toggle.addEventListener("click", () => {
     if (!manage.token) return signIn();

@@ -92,6 +92,7 @@ footer a:hover { color: #f97316; }
   padding: 4px 10px;
 }
 .manage:hover, .manage:focus-visible { color: #f97316; border-color: #f97316; }
+.board-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 
 button {
   font: inherit;
@@ -169,3 +170,6 @@ textarea {
   resize: vertical;
 }
 textarea:focus { outline: none; border-color: #f97316; }
+
+.text-link { color: #539bf5; text-decoration: underline; text-underline-offset: 2px; }
+.text-link:hover, .text-link:focus-visible { color: #6cb6ff; }

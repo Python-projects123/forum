@@ -1,0 +1,8 @@
+/* giscus theme for the forum: the standard dark dimmed theme with underlined links. */
+@import url("https://giscus.app/themes/dark_dimmed.css");
+
+.gsc-comment .markdown a,
+.gsc-reply .markdown a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

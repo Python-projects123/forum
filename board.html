@@ -24,7 +24,11 @@
 
     <div class="board-bar">
       <p class="label">Each comment below is a topic. Reply to join its thread.</p>
-      <button class="manage" id="mine-toggle" type="button">Sign in to edit your comments</button>
+      <div class="board-tools">
+        <button class="manage" id="upload-image" type="button">Upload image</button>
+        <button class="manage" id="mine-toggle" type="button">Sign in to edit your comments</button>
+      </div>
+      <input type="file" id="upload-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
     </div>
     <section class="mine" id="mine" aria-label="Your comments" hidden></section>
     <div id="thread"></div>
