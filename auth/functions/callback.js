@@ -4,7 +4,7 @@
 const SITE = "https://python-projects123.github.io/forum/";
 
 function fail(message) {
-  return new Response(`Sign-in failed: ${message}. Go back to the forum and try again.`, {
+  return new Response(`Sign-in failed: ${message.replace(/.$/, "")}. Go back to the forum and try again.`, {
     status: 400,
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
