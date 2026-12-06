@@ -6,20 +6,18 @@
   <title>Forum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <h1>Forum</h1>
-    <p class="lede">Pick a board, start a topic, reply to others. Sign in with GitHub to post.</p>
-
-    <p class="label">Boards</p>
-    <ul id="boards"></ul>
-
-    <footer>
-      Posts are stored in this site's <a href="https://github.com/Python-projects123/forum/discussions">GitHub Discussions</a>.
-    </footer>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="./">Forum</a>
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    </div>
+  </header>
+  <main class="wrap" id="app">
+    <p class="muted loading">Loading…</p>
   </main>
   <script src="boards.js"></script>
   <script src="app.js"></script>
