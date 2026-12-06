@@ -10,7 +10,7 @@ const BOARDS = [
 
 const GISCUS = {
   repo: "Python-projects123/forum",
-  repoId: "REPO_ID",
+  repoId: "R_kgDOWJTJuQ",
   category: "Announcements",
-  categoryId: "CATEGORY_ID",
+  categoryId: "DIC_kwDOWJTJuc4DM1BD",
 };
