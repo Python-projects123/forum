@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 CLIENT_ID = "Iv23liJnxWHo31aFAXBi"
-APP_ID = "GITHUB_APP_ID"
+APP_ID = "6089103"
 ADMIN_LOGIN = "Python-projects123"
 
 [[kv_namespaces]]
