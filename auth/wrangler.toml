@@ -5,3 +5,8 @@ compatibility_date = "2026-12-01"
 [vars]
 CLIENT_ID = "Iv23liJnxWHo31aFAXBi"
 APP_ID = "GITHUB_APP_ID"
+ADMIN_LOGIN = "Python-projects123"
+
+[[kv_namespaces]]
+binding = "FORUM_KV"
+id = "58ddf76167a1428fab7b53d59f60dbdf"

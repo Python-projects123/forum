@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Forum</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#191919">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← All boards</a>
+    <h1>Admin</h1>
+    <p class="lede" id="status">Loading…</p>
+    <p class="mine-notice" id="notice" role="status" hidden></p>
+
+    <section id="admin" hidden>
+      <p class="label">Ban an account or IP</p>
+      <form class="ban-form" id="ban-form">
+        <select id="ban-type" aria-label="Ban type">
+          <option value="login">GitHub username</option>
+          <option value="ip">IP address</option>
+        </select>
+        <input id="ban-value" type="text" placeholder="Username or IP" aria-label="Username or IP" required>
+        <input id="ban-reason" type="text" placeholder="Reason (optional)" aria-label="Reason">
+        <button class="manage" type="submit">Ban</button>
+      </form>
+
+      <p class="label admin-section">Bans</p>
+      <ul class="admin-list" id="bans"></ul>
+
+      <p class="label admin-section">Accounts</p>
+      <ul class="admin-list" id="accounts"></ul>
+    </section>
+  </main>
+  <script src="boards.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

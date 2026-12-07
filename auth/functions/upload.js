@@ -2,6 +2,8 @@
 // they are and that the file really is an image, then saves it into the forum repo
 // using the GitHub App's own access (visitors can't write to the repo themselves).
 
+import { banFor, clientIp, recordVisit } from "../lib/common.js";
+
 const SITE_ORIGIN = "https://python-projects123.github.io";
 const REPO = "Python-projects123/forum";
 const MAX_BYTES = 25 * 1024 * 1024; // about the most a free Cloudflare function can safely hold and encode
@@ -84,7 +86,9 @@ export async function onRequestPost({ request, env }) {
   if (!userToken) return reply(401, { error: "Sign in to upload images." });
   const userResponse = await fetch(`${GITHUB}/user`, { headers: { ...UA, Authorization: `Bearer ${userToken}` } });
   if (!userResponse.ok) return reply(401, { error: "Your sign-in expired. Sign in again to upload images." });
-  const { login } = await userResponse.json();
+  const user = await userResponse.json();
+  const { login } = user;
+  if (await banFor(env, login, clientIp(request))) return reply(403, { error: "This account can't upload images." });
 
   const length = Number(request.headers.get("Content-Length") || 0);
   if (length > MAX_BYTES) return reply(413, { error: "Images can be up to 25 MB." });
@@ -105,6 +109,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({ message: `Upload image from ${login}`, content: base64(bytes) }),
     });
     if (!save.ok) throw new Error(`GitHub didn't save the image (${save.status})`);
+    await recordVisit(env, user, request, "upload");
     return reply(200, { url: `https://raw.githubusercontent.com/${REPO}/main/${path}` });
   } catch (error) {
     return reply(502, { error: error.message });

@@ -140,7 +140,7 @@ async function loadComments() {
     for (const reply of comment.replies.nodes) all.push({ ...reply, isReply: true });
   }
   manage.comments = all
-    .filter((c) => c.author?.login === manage.viewer)
+    .filter((c) => isModerator() || c.author?.login === manage.viewer)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   render();
 }
@@ -191,7 +191,9 @@ function render() {
   head.className = "mine-head";
   const title = document.createElement("p");
   title.className = "mine-title";
-  title.textContent = signedIn && manage.viewer ? `Your comments, signed in as ${manage.viewer}` : "Your comments";
+  title.textContent = !signedIn || !manage.viewer ? "Your comments"
+    : isModerator() ? `All comments on this board, signed in as ${manage.viewer} (moderator)`
+    : `Your comments, signed in as ${manage.viewer}`;
   head.append(title);
   if (signedIn) head.append(button("Sign out", () => signOut(), "quiet"));
   els.panel.append(head);
@@ -208,7 +210,7 @@ function render() {
   if (!manage.comments.length) {
     const empty = document.createElement("p");
     empty.className = "meta";
-    empty.textContent = "You haven't commented on this board yet.";
+    empty.textContent = isModerator() ? "No comments on this board yet." : "You haven't commented on this board yet.";
     els.panel.append(empty);
     return;
   }
@@ -223,7 +225,8 @@ function renderComment(comment) {
   const item = document.createElement("li");
   const meta = document.createElement("p");
   meta.className = "meta mine-meta";
-  meta.textContent = `${comment.isReply ? "Reply" : "Topic"}, ${dateFormat.format(new Date(comment.createdAt))}`;
+  const by = isModerator() ? `${comment.author?.login || "deleted account"}, ` : "";
+  meta.textContent = `${by}${comment.isReply ? "Reply" : "Topic"}, ${dateFormat.format(new Date(comment.createdAt))}`;
   item.append(meta);
 
   if (manage.editingId === comment.id) {
@@ -291,7 +294,8 @@ function renderComment(comment) {
     }, "danger");
     actions.append(ask, confirm, button("Keep", () => { manage.confirmingId = null; render(); }, "quiet"));
   } else {
-    if (comment.viewerCanUpdate) {
+    // Moderators can delete anyone's comment but only edit their own.
+    if (comment.viewerCanUpdate && comment.author?.login === manage.viewer) {
       actions.append(button("Edit", () => { Object.assign(manage, { editingId: comment.id, draft: null, confirmingId: null, notice: "" }); render(); }, "quiet"));
     }
     if (comment.viewerCanDelete) {
@@ -390,6 +394,10 @@ function startManage() {
 
   render();
   if (manage.token) loadComments().catch(showError);
+}
+
+function isModerator() {
+  return Boolean(manage.viewer) && manage.viewer.toLowerCase() === ADMIN_LOGIN.toLowerCase();
 }
 
 function stopEditing() {

@@ -28,3 +28,12 @@ General, Help, Showcase, Off-topic and Cookie Empire. When you add a board in `b
 ## Editing shortcuts
 
 In the **Your comments** panel, Ctrl+Enter saves an edit and Escape cancels it. Leaving the page with an unsaved edit asks first.
+
+## Moderation
+
+- **Admin page:** `admin.html` (not linked from the site). Sign in as the forum owner to see every account that has posted or signed in, the IP addresses the sign-in helper has seen for each, and bans.
+- **IP addresses** are only known for people who sign in to edit comments or upload images. Posting through the giscus box goes straight to giscus and GitHub, so those posts have no IP.
+- **Ban account:** refuses their sign-in and uploads, and blocks them on GitHub (needs the app's "Block another user" permission) so they can't comment in your repos at all.
+- **Ban IP:** refuses sign-in and uploads from that IP. It can't stop posting through giscus.
+- **Delete anyone's comment:** signed in as the owner, the board panel lists every comment with Delete.
+- Accounts and bans are stored in the Cloudflare KV namespace `FORUM_KV`.

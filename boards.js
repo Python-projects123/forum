@@ -18,3 +18,6 @@ const GISCUS = {
 
 // Sign-in helper for editing and deleting comments (Cloudflare Pages project in auth/).
 const AUTH_URL = "https://forum-auth.pages.dev";
+
+// The forum owner: sees everyone's comments in the panel and can use admin.html.
+const ADMIN_LOGIN = "Python-projects123";

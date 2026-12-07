@@ -1,6 +1,8 @@
 // GitHub sends the visitor back here with a one-time code. Trade it (with the secret,
 // which never leaves Cloudflare) for a token, then hand the token to the forum page
 // in the URL fragment, which browsers never send to any server.
+import { banFor, clientIp, githubUser, recordVisit } from "../lib/common.js";
+
 const SITE = "https://python-projects123.github.io/forum/";
 
 function fail(message) {
@@ -38,6 +40,17 @@ export async function onRequestGet({ request, env }) {
   });
   const data = await response.json();
   if (!data.access_token) return fail(data.error_description || "GitHub didn't return a token");
+
+  // Banned accounts and IPs can't sign in. Everyone else is recorded for moderation.
+  const user = await githubUser(data.access_token);
+  if (!user) return fail("GitHub didn't say who you are");
+  if (await banFor(env, user.login, clientIp(request))) {
+    return new Response("This account can't sign in to the forum.", {
+      status: 403,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+  await recordVisit(env, user, request, "sign-in");
 
   const destination = new URL(back);
   destination.hash = `forum_token=${data.access_token}`;
