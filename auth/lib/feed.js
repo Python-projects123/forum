@@ -2,7 +2,10 @@
 import { FEED_CACHE_KEY, REPO, appGql } from "./app.js";
 import { SITE_ORIGIN } from "./common.js";
 
-const CATEGORY_ID = "DIC_kwDOWJTJuc4DM1BD"; // Announcements: where giscus keeps the boards
+export const CATEGORY_ID = "DIC_kwDOWJTJuc4DM1BD"; // Announcements: where giscus keeps the boards
+
+// The site's boards (boards.js has the names and descriptions).
+export const BOARD_SLUGS = ["general", "help", "showcase", "off-topic", "cookie-empire"];
 
 const POST = "id url createdAt lastEditedAt deletedAt isMinimized bodyHTML bodyText author { login avatarUrl } reactions { totalCount }";
 

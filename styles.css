@@ -608,3 +608,16 @@ a, button, .login, .manage, textarea, input, select {
   .board-tabs { padding: 0 16px; margin-top: 12px; }
   .chat { width: 100%; border-left: 0; padding: 16px; }
 }
+
+/* Assistant steps and draft cards */
+.chat-steps { list-style: none; margin: 0 0 8px; padding: 0; font-size: var(--fs-xs); color: var(--text-3); }
+.chat-steps li { padding-left: 14px; position: relative; }
+.chat-steps li::before { content: "✓"; position: absolute; left: 0; color: var(--text-2); }
+.chat-action { margin: 4px 0 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.chat-action-head { margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 500; }
+.chat-action textarea { margin: 0; font-size: var(--fs-sm); }
+.chat-action-note { margin: 6px 0 0; font-size: var(--fs-xs); }
+.chat-action-error { color: var(--danger); }
+.chat-action-buttons { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+.chat-action-done { margin: 0; font-size: var(--fs-sm); }
+.chat-action-done a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
