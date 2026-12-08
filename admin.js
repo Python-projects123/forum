@@ -51,7 +51,7 @@ function signIn() {
 }
 
 function showSignIn(message) {
-  els.status.replaceChildren(message + " ", button("Sign in", signIn, "manage"));
+  els.status.replaceChildren(message + " ", button("Log in", signIn, "manage"));
   els.admin.hidden = true;
 }
 
@@ -236,7 +236,7 @@ function renderAccount(account) {
 async function start() {
   takeTokenFromUrl();
   state.token = localStorage.getItem(TOKEN_KEY);
-  if (!state.token) return showSignIn("Sign in as the forum owner to use this page.");
+  if (!state.token) return showSignIn("Log in as the forum owner to use this page.");
   try {
     state.viewer = (await gql("query { viewer { login } }")).viewer.login;
     if (state.viewer.toLowerCase() !== ADMIN_LOGIN.toLowerCase()) {

@@ -6,7 +6,11 @@ const feedRequest = { promise: null };
 function loadFeed({ fresh = false } = {}) {
   if (!feedRequest.promise || fresh) {
     feedRequest.promise = fetch(`${AUTH_URL}/feed${fresh ? "?fresh=1" : ""}`, fresh ? { cache: "no-store" } : {})
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("The forum didn't answer. Try again in a moment."))));
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("The forum didn't answer."))))
+      .catch((error) => {
+        feedRequest.promise = null; // don't keep a failure: the next try asks again
+        throw error.message === "The forum didn't answer." ? error : new Error("Couldn't reach the forum. Check your connection.");
+      });
   }
   return feedRequest.promise;
 }
@@ -61,8 +65,13 @@ function authorLink(user) {
   return user ? h("a", { className: "author", href: userUrl(user.login) }, user.login) : h("span", { className: "author" }, "deleted account");
 }
 
-function status(container, message) {
-  container.replaceChildren(h("p", { className: "meta empty-state" }, message));
+// A message in place of a list: empty, not found, or an error with a way to try again.
+function status(container, message, retry) {
+  container.replaceChildren(h("p", { className: "meta empty-state", role: retry ? "alert" : null }, message,
+    retry && h("button", { type: "button", className: "manage", onClick: () => {
+      container.replaceChildren(h("p", { className: "meta empty-state" }, "Loading…"));
+      retry(container);
+    } }, "Try again")));
 }
 
 // One row in a list of posts: who, where, when, then the title and a preview.
@@ -91,7 +100,7 @@ async function renderRecent(container) {
     if (!feed.posts.length) return status(container, "Nothing posted yet. Open a board and start the first topic.");
     container.replaceChildren(postList(feed.posts.slice(0, 8), feed));
   } catch (error) {
-    status(container, error.message);
+    status(container, error.message, renderRecent);
   }
 }
 
@@ -117,7 +126,7 @@ async function renderTopicIndex(container, slug) {
         h("span", { className: "stat replies" }, String(topic.replyCount ?? 0), h("span", { className: "unit" }, topic.replyCount === 1 ? " reply" : " replies")),
         h("span", { className: "stat last" }, time(last.createdAt), last.author && h("span", { className: "by" }, " by ", last.author.login))))));
   } catch (error) {
-    status(container, error.message);
+    status(container, error.message, (el) => renderTopicIndex(el, slug));
   }
 }
 
@@ -177,7 +186,7 @@ async function renderTopic(container) {
     // Jump to a reply linked from elsewhere (topic.html?id=...#reply-id).
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   } catch (error) {
-    status(container, error.message);
+    status(container, error.message, renderTopic);
   }
 }
 
@@ -246,7 +255,7 @@ async function renderSearch(container) {
   try {
     feed = await loadFeed();
   } catch (error) {
-    return status(container, error.message);
+    return status(container, error.message, renderSearch);
   }
 
   function run() {
@@ -304,7 +313,7 @@ async function renderMembers(container) {
         h("span", { className: "stat" }, String(m.posts), h("span", { className: "unit" }, m.posts === 1 ? " post" : " posts")),
         h("span", { className: "stat last" }, time(m.last))))));
   } catch (error) {
-    status(container, error.message);
+    status(container, error.message, renderMembers);
   }
 }
 
@@ -331,7 +340,7 @@ async function renderProfile(container) {
     const posts = feed.posts.filter((p) => p.author?.login.toLowerCase() === person.login.toLowerCase());
     container.replaceChildren(h("p", { className: "label" }, "Posts"), postList(posts, feed, { showAuthor: false }));
   } catch (error) {
-    status(container, error.message);
+    status(container, error.message, renderProfile);
   }
 }
 

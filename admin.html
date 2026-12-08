@@ -11,21 +11,22 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <header class="site-head">
-      <div class="site-left">
-        <a class="wordmark" href="./">Boards</a>
-        <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
-      </div>
-      <div class="account" id="account"></div>
-    </header>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-head">
+    <div class="site-left">
+      <a class="wordmark" href="./">Boards</a>
+      <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
+    </div>
+    <div class="account" id="account"></div>
+  </header>
+  <main id="content">
     <a class="back" href="./">← All boards</a>
     <h1>Admin</h1>
     <p class="lede" id="status">Loading…</p>
     <p class="mine-notice" id="notice" role="status" hidden></p>
 
     <section id="admin" hidden>
-      <p class="label">Ban an account or IP</p>
+      <h2 class="label">Ban an account or IP</h2>
       <form class="ban-form" id="ban-form">
         <select id="ban-type" aria-label="Ban type">
           <option value="login">GitHub username</option>
@@ -36,10 +37,10 @@
         <button class="manage" type="submit">Ban</button>
       </form>
 
-      <p class="label admin-section">Bans</p>
+      <h2 class="label admin-section">Bans</h2>
       <ul class="admin-list" id="bans"></ul>
 
-      <p class="label admin-section">Accounts</p>
+      <h2 class="label admin-section">Accounts</h2>
       <ul class="admin-list" id="accounts"></ul>
     </section>
   </main>
