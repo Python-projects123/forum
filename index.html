@@ -17,13 +17,19 @@
 <body>
   <main>
     <header class="site-head">
-      <h1 class="wordmark"><a href="./">Boards</a></h1>
+      <div class="site-left">
+        <h1 class="wordmark"><a href="./">Boards</a></h1>
+        <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
+      </div>
       <div class="account" id="account"></div>
     </header>
     <p class="lede">Talk about projects, get help, share what you made.</p>
 
     <ul id="boards"></ul>
     <noscript><p class="lede">This forum needs JavaScript to show its boards. Turn it on, then reload.</p></noscript>
+
+    <h2 class="section-title">Recent posts</h2>
+    <div id="recent"><p class="meta empty-state">Loading…</p></div>
 
     <footer>
       Posts are stored in this site's <a href="https://github.com/Python-projects123/forum/discussions">GitHub Discussions</a>.
@@ -32,6 +38,7 @@
   </main>
   <script src="boards.js"></script>
   <script src="auth.js"></script>
+  <script src="forum.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

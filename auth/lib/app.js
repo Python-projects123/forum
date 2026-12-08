@@ -3,6 +3,7 @@
 import { GITHUB, UA } from "./common.js";
 
 export const REPO = "Python-projects123/forum";
+export const FEED_CACHE_KEY = "https://forum-auth.pages.dev/feed"; // /feed's cache entry; cleared after posting
 
 export function base64(bytes) {
   let binary = "";

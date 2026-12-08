@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Topic · Boards</title>
+  <meta name="description" content="A topic on the forum.">
+  <meta name="theme-color" content="#191919">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="site-head">
+      <div class="site-left">
+        <a class="wordmark" href="./">Boards</a>
+        <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
+      </div>
+      <div class="account" id="account"></div>
+    </header>
+    <a class="back" id="topic-board" href="./">← All boards</a>
+    <h1 id="topic-title">Loading…</h1>
+    <p class="lede" id="topic-meta"></p>
+    <div id="topic"></div>
+    <noscript><p class="lede">Topics need JavaScript. Turn it on, then reload.</p></noscript>
+  </main>
+  <script src="boards.js"></script>
+  <script src="auth.js"></script>
+  <script src="forum.js"></script>
+</body>
+</html>

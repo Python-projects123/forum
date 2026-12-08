@@ -40,17 +40,6 @@ function renderBoardList() {
   loadActivity(list);
 }
 
-const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-function ago(iso) {
-  const seconds = (new Date(iso) - Date.now()) / 1000;
-  const units = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return relativeTime.format(Math.round(seconds / size), unit);
-  }
-  return "just now";
-}
-
 function fillCount(span, n, one, many) {
   const number = document.createElement("span");
   number.textContent = n.toLocaleString("en");
@@ -60,20 +49,20 @@ function fillCount(span, n, one, many) {
   span.replaceChildren(number, unit);
 }
 
-// Post counts and last activity, from the sign-in helper. If it's unreachable the columns stay empty.
+// Post counts and last activity, from the forum feed (forum.js). If it's unreachable the columns stay empty.
 async function loadActivity(list) {
   try {
-    const response = await fetch(`${AUTH_URL}/stats?b=${BOARDS.map((b) => b.slug).join(",")}`);
-    if (!response.ok) return;
-    const stats = await response.json();
+    const feed = await loadFeed();
     for (const link of list.querySelectorAll("a[data-slug]")) {
-      const s = stats[link.dataset.slug] || { topics: 0, replies: 0, last: null };
-      fillCount(link.querySelector(".topics"), s.topics, "topic", "topics");
-      fillCount(link.querySelector(".replies"), s.replies, "reply", "replies");
-      link.classList.toggle("no-posts", !s.topics);
+      const slug = link.dataset.slug;
+      const counts = feed.boards[slug] || { topics: 0, replies: 0 };
+      const latest = feed.posts.find((p) => p.board === slug); // posts are newest first
+      fillCount(link.querySelector(".topics"), counts.topics, "topic", "topics");
+      fillCount(link.querySelector(".replies"), counts.replies, "reply", "replies");
+      link.classList.toggle("no-posts", !counts.topics);
       const last = link.querySelector(".last");
-      last.textContent = s.topics && s.last ? ago(s.last) : "No posts yet";
-      if (s.last) last.title = new Date(s.last).toLocaleString("en");
+      last.textContent = latest ? ago(latest.createdAt) : "No posts yet";
+      if (latest) last.title = new Date(latest.createdAt).toLocaleString("en");
     }
   } catch {}
 }

@@ -2,7 +2,7 @@
 // forum owner can delete anyone's. Done as the forum's GitHub App, so it doesn't
 // depend on the visitor's own token permissions.
 import { banFor, bearer, clientIp, cors, githubUser, reply, SITE_ORIGIN } from "../../lib/common.js";
-import { appGql, deleteDiscussionComment } from "../../lib/app.js";
+import { FEED_CACHE_KEY, appGql, deleteDiscussionComment } from "../../lib/app.js";
 
 export function onRequestOptions() {
   return new Response(null, { status: 204, headers: cors });
@@ -29,6 +29,7 @@ export async function onRequestPost({ request, env }) {
     const isAuthor = comment.author?.login.toLowerCase() === user.login.toLowerCase();
     if (!isAuthor && !isOwner) return reply(403, { error: "You can only delete your own comments." });
     await deleteDiscussionComment(env, id);
+    await caches.default.delete(new Request(FEED_CACHE_KEY));
     return reply(200, { ok: true });
   } catch (error) {
     if (/could not resolve/i.test(error.message)) return reply(404, { error: "That comment doesn't exist anymore." });

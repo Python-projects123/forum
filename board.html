@@ -17,13 +17,20 @@
 <body>
   <main>
     <header class="site-head">
-      <a class="wordmark" href="./">Boards</a>
+      <div class="site-left">
+        <a class="wordmark" href="./">Boards</a>
+        <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
+      </div>
       <div class="account" id="account"></div>
     </header>
     <a class="back" href="./">← All boards</a>
     <h1 id="board-name"></h1>
     <p class="lede" id="board-description"></p>
 
+    <h2 class="section-title">Topics</h2>
+    <div id="topic-index"><p class="meta empty-state">Loading…</p></div>
+
+    <h2 class="section-title">Start a topic or reply</h2>
     <div class="board-bar">
       <p class="meta board-hint">New comments start a topic. Reply to join one.</p>
       <div class="board-tools">
@@ -38,6 +45,7 @@
   </main>
   <script src="boards.js"></script>
   <script src="auth.js"></script>
+  <script src="forum.js"></script>
   <script src="app.js"></script>
   <script src="manage.js"></script>
 </body>
