@@ -13,6 +13,8 @@ const manage = {
   editingId: null,
   draft: null,
   confirmingId: null,
+  banningLogin: null, // owner only: the author whose ban is waiting for confirmation
+  bans: new Set(),    // owner only: banned logins, lowercased
   notice: "",
 };
 
@@ -142,6 +144,44 @@ async function loadComments() {
   manage.comments = all
     .filter((c) => isModerator() || c.author?.login === manage.viewer)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  if (isModerator()) await loadBans().catch(() => {});
+  render();
+}
+
+// Owner tools: banning goes through the sign-in helper, which checks it's really you.
+async function helperRequest(path, options = {}) {
+  const response = await fetch(`${AUTH_URL}${path}`, {
+    ...options,
+    headers: { Authorization: `bearer ${manage.token}`, "Content-Type": "application/json" },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    signOut(data.error || "Your sign-in expired. Sign in again to edit your comments.");
+    throw new Error("signed-out");
+  }
+  if (!response.ok) throw new Error(data.error || `request failed (${response.status})`);
+  return data;
+}
+
+async function loadBans() {
+  const { bans } = await helperRequest("/admin/accounts");
+  manage.bans = new Set(bans.filter((b) => b.type === "login").map((b) => b.value));
+}
+
+async function banUser(login) {
+  const { removed } = await helperRequest("/admin/ban", { method: "POST", body: JSON.stringify({ type: "login", value: login }) });
+  manage.bans.add(login.toLowerCase());
+  manage.banningLogin = null;
+  manage.notice = `Banned ${login}. ${removed === null || removed === undefined
+    ? "Their comments will be removed shortly."
+    : `Removed ${removed} ${removed === 1 ? "comment" : "comments"} by them across all boards.`} New ones are removed when a board is opened.`;
+  await afterChange();
+}
+
+async function unbanUser(login) {
+  await helperRequest("/admin/ban", { method: "DELETE", body: JSON.stringify({ type: "login", value: login }) });
+  manage.bans.delete(login.toLowerCase());
+  manage.notice = `Lifted the ban on ${login}. Comments already removed don't come back.`;
   render();
 }
 
@@ -195,7 +235,9 @@ function button(text, onClick, className = "") {
 
 function render() {
   const signedIn = Boolean(manage.token);
-  els.toggle.textContent = signedIn ? (els.panel.hidden ? "Edit your comments" : "Hide your comments") : "Sign in to edit your comments";
+  els.toggle.textContent = !signedIn ? "Sign in to edit your comments"
+    : isModerator() ? (els.panel.hidden ? "Moderate" : "Hide moderation")
+    : els.panel.hidden ? "Edit your comments" : "Hide your comments";
   els.panel.replaceChildren();
   if (els.panel.hidden) return;
 
@@ -305,13 +347,29 @@ function renderComment(comment) {
       await deleteComment(comment.id).catch(showError);
     }, "danger");
     actions.append(ask, confirm, button("Keep", () => { manage.confirmingId = null; render(); }, "quiet"));
+  } else if (manage.banningLogin && manage.banningLogin === comment.author?.login) {
+    const login = comment.author.login;
+    const ask = document.createElement("span");
+    ask.textContent = `Ban ${login}? All their comments on every board will be deleted.`;
+    const confirm = button("Ban", async () => {
+      confirm.disabled = true;
+      await banUser(login).catch(showError);
+    }, "danger");
+    actions.append(ask, confirm, button("Keep", () => { manage.banningLogin = null; render(); }, "quiet"));
   } else {
     // Moderators can delete anyone's comment but only edit their own.
     if (comment.viewerCanUpdate && comment.author?.login === manage.viewer) {
       actions.append(button("Edit", () => { Object.assign(manage, { editingId: comment.id, draft: null, confirmingId: null, notice: "" }); render(); }, "quiet"));
     }
     if (isModerator() || comment.author?.login === manage.viewer) {
-      actions.append(button("Delete", () => { stopEditing(); Object.assign(manage, { confirmingId: comment.id, notice: "" }); render(); }, "quiet"));
+      actions.append(button("Delete", () => { stopEditing(); Object.assign(manage, { confirmingId: comment.id, banningLogin: null, notice: "" }); render(); }, "quiet"));
+    }
+    // The owner can ban anyone else who has commented.
+    const author = comment.author?.login;
+    if (isModerator() && author && author !== manage.viewer) {
+      actions.append(manage.bans.has(author.toLowerCase())
+        ? button("Unban", () => unbanUser(author).catch(showError), "quiet")
+        : button("Ban", () => { stopEditing(); Object.assign(manage, { banningLogin: author, confirmingId: null, notice: "" }); render(); }, "quiet"));
     }
   }
   item.append(actions);
