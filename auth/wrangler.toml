@@ -10,3 +10,7 @@ ADMIN_LOGIN = "Python-projects123"
 [[kv_namespaces]]
 binding = "FORUM_KV"
 id = "58ddf76167a1428fab7b53d59f60dbdf"
+
+# Workers AI, for the forum assistant (/chat). Free daily allowance, no key.
+[ai]
+binding = "AI"

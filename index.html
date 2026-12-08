@@ -20,19 +20,19 @@
   <header class="site-head">
     <div class="site-left">
       <a class="wordmark" href="./" aria-current="page">Boards</a>
-      <nav class="site-nav" aria-label="Forum"><a href="members.html">Members</a><a href="search.html">Search</a></nav>
     </div>
     <div class="account" id="account"></div>
   </header>
   <main id="content">
-    <h1 class="visually-hidden">Boards</h1>
-    <p class="lede">Talk about projects, get help, share what you made.</p>
+    <h1 class="visually-hidden">Latest topics</h1>
+    <p class="lede">Talk about projects, get help, share what you made. Pick a board above, or jump into the latest topics.</p>
 
-    <ul id="boards"></ul>
-    <noscript><p class="lede">This forum needs JavaScript to show its boards. Turn it on, then reload.</p></noscript>
+    <h2 class="section-title">Popular tags</h2>
+    <div id="popular-tags"></div>
 
-    <h2 class="section-title">Recent posts</h2>
-    <div id="recent"><ul class="skeleton" role="status"><li><span class="visually-hidden">Loading</span><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
+    <h2 class="section-title">Latest topics</h2>
+    <div id="latest"><ul class="skeleton" role="status"><li><span class="visually-hidden">Loading</span><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
+    <noscript><p class="lede">This forum needs JavaScript to show topics. Turn it on, then reload.</p></noscript>
 
     <footer>
       Posts are stored in this site's <a href="https://github.com/Python-projects123/forum/discussions">GitHub Discussions</a>.
@@ -41,8 +41,9 @@
   </main>
   <script src="boards.js"></script>
   <script src="theme.js"></script>
+  <script src="nav.js"></script>
   <script src="auth.js"></script>
+  <script src="chat.js"></script>
   <script src="forum.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

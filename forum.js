@@ -55,6 +55,17 @@ function titleOf(post) {
   return line.length > 90 ? `${line.slice(0, 88).trimEnd()}…` : line;
 }
 
+// Tags: #words in a topic (letters first, so #123 issue links don't count).
+const TAG = /(?:^|[\s(])#([a-z][a-z0-9-]{1,30})(?![a-z0-9-])/gi;
+function tagsOf(post) {
+  return [...new Set([...(post?.text || "").matchAll(TAG)].map((m) => m[1].toLowerCase()))];
+}
+const tagUrl = (tag) => `search.html?q=${encodeURIComponent(`#${tag}`)}`;
+function tagList(tags) {
+  if (!tags.length) return null;
+  return h("span", { className: "tags" }, tags.map((tag) => h("a", { className: "tag", href: tagUrl(tag) }, `#${tag}`)));
+}
+
 function avatar(user, size = 20) {
   const img = h("img", { className: "avatar", alt: "", width: size, height: size, loading: "lazy" });
   if (user?.avatar) img.src = `${user.avatar}${user.avatar.includes("?") ? "&" : "?"}s=${size * 2}`;
@@ -113,27 +124,76 @@ async function renderRecent(container) {
 
 // Board page: the topic list
 
-async function renderTopicIndex(container, slug) {
+async function renderTopicIndex(container, slug, { limit = Infinity } = {}) {
   try {
     const feed = await loadFeed();
-    const topics = feed.posts.filter((p) => p.board === slug && !p.topic);
-    if (!topics.length) return status(container, "No topics yet. Start one in the box below.");
+    const topics = feed.posts.filter((p) => (!slug || p.board === slug) && !p.topic);
+    if (!topics.length) {
+      return status(container, slug ? "No topics yet. Start one in the box below." : "Nothing posted yet. Pick a board above and start the first topic.");
+    }
     const lastActivity = (topic) => feed.posts
       .filter((p) => p.id === topic.id || p.topic === topic.id)
       .reduce((latest, p) => (p.createdAt > latest.createdAt ? p : latest), topic);
     const rows = topics
       .map((topic) => ({ topic, last: lastActivity(topic) }))
-      .sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt));
+      .sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt))
+      .slice(0, limit);
     container.replaceChildren(h("ul", { className: "topic-index" },
       h("li", { className: "topic-index-head", "aria-hidden": "true" }, h("span", {}, "Topic"), h("span", {}, "Replies"), h("span", {}, "Last post")),
       rows.map(({ topic, last }) => h("li", {},
         h("span", { className: "topic-cell" },
           h("a", { className: "post-row-title", href: topicUrl(topic) }, titleOf(topic)),
-          h("span", { className: "meta" }, "by ", authorLink(topic.author))),
+          h("span", { className: "meta" }, "by ", authorLink(topic.author),
+            !slug && h("span", {}, " in ", h("a", { href: `board.html?b=${encodeURIComponent(topic.board)}` }, boardName(topic.board)))),
+          tagList(tagsOf(topic))),
         h("span", { className: "stat replies" }, String(topic.replyCount ?? 0), h("span", { className: "unit" }, topic.replyCount === 1 ? " reply" : " replies")),
         h("span", { className: "stat last" }, time(last.createdAt), last.author && h("span", { className: "by" }, " by ", last.author.login))))));
   } catch (error) {
     status(container, error.message, (el) => renderTopicIndex(el, slug));
+  }
+}
+
+// Home: the most used tags, linking to their topics.
+async function renderPopularTags(container) {
+  try {
+    const feed = await loadFeed();
+    const counts = new Map();
+    for (const topic of feed.posts.filter((p) => !p.topic)) {
+      for (const tag of tagsOf(topic)) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+    const top = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+    if (!top.length) {
+      container.replaceChildren(h("p", { className: "meta tags-hint" }, "Tag your topics by writing #words in them, like #python."));
+      return;
+    }
+    container.replaceChildren(h("span", { className: "tags" },
+      top.map(([tag, n]) => h("a", { className: "tag", href: tagUrl(tag) }, `#${tag}`, h("span", { className: "tag-count" }, ` ${n}`)))));
+  } catch {
+    container.replaceChildren();
+  }
+}
+
+// Changelog page: what changed on the site, newest first, grouped by day.
+async function renderChangelog(container) {
+  try {
+    const response = await fetch(`${AUTH_URL}/changelog`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The changelog didn't load.");
+    if (!data.entries.length) return status(container, "No changes yet.");
+    const day = new Intl.DateTimeFormat("en", { dateStyle: "long" });
+    const groups = new Map();
+    for (const entry of data.entries) {
+      const key = day.format(new Date(entry.date));
+      groups.set(key, [...(groups.get(key) || []), entry]);
+    }
+    container.replaceChildren(...[...groups].map(([date, entries]) => h("section", { className: "change-day" },
+      h("h2", { className: "label" }, date),
+      h("ul", { className: "change-list" }, entries.map((entry) => h("li", {},
+        h("p", { className: "change-title" }, entry.title),
+        entry.points.length ? h("ul", { className: "change-points" }, entry.points.map((point) => h("li", {}, point))) : null,
+        h("a", { className: "meta change-link", href: entry.url, target: "_blank", rel: "noopener" }, "View the change on GitHub")))))));
+  } catch (error) {
+    status(container, error.message, renderChangelog);
   }
 }
 
@@ -182,7 +242,9 @@ async function renderTopic(container) {
     crumbs.textContent = `← ${boardName(topic.board)}`;
     document.getElementById("topic-title").textContent = title;
     document.getElementById("topic-meta").replaceChildren(
-      "Started by ", authorLink(topic.author), " · ", time(topic.createdAt), " · ", plural(replies.length, "reply", "replies"));
+      "Started by ", authorLink(topic.author), " · ", time(topic.createdAt), " · ", plural(replies.length, "reply", "replies"),
+      tagList(tagsOf(topic)));
+    if (typeof boardTabs !== "undefined") boardTabs.markTab(`board:${topic.board}`);
 
     container.replaceChildren(
       postArticle(topic, { isTopic: true, title }),
@@ -275,9 +337,12 @@ async function renderSearch(container) {
       summary.textContent = `Search ${plural(feed.posts.length, "post", "posts")} by text, author or board.`;
       return container.replaceChildren();
     }
+    const byId = new Map(feed.posts.map((p) => [p.id, p]));
     const results = feed.posts.filter((post) => {
       const haystack = `${post.text} ${post.author?.login || ""} ${boardName(post.board)}`.toLowerCase();
-      return terms.every((t) => haystack.includes(t));
+      const tags = tagsOf(post.topic ? byId.get(post.topic) : post);
+      // "#python" means the tag; other words are searched in the text, author and board.
+      return terms.every((t) => (t.startsWith("#") && t.length > 1 ? tags.includes(t.slice(1)) : haystack.includes(t)));
     });
     summary.textContent = results.length ? plural(results.length, "result", "results") : `Nothing matches "${query}".`;
     container.replaceChildren(h("ul", { className: "post-list" }, results.slice(0, 50).map((post) => {
@@ -355,6 +420,9 @@ async function renderProfile(container) {
 
 // Start whichever page this is.
 const pages = {
+  latest: (el) => renderTopicIndex(el, null, { limit: 30 }),
+  "popular-tags": renderPopularTags,
+  changelog: renderChangelog,
   recent: renderRecent,
   "topic-index": (el) => renderTopicIndex(el, document.body.dataset.board),
   topic: renderTopic,
