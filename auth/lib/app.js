@@ -119,7 +119,7 @@ export async function sweepBoards(env, slugs = []) {
     if (!discussion.title.startsWith("board:") || (wanted.size && !wanted.has(discussion.title))) continue;
     for (const comment of discussion.comments.nodes) {
       const isBanned = (post) => post.author && banned.has(post.author.login.toLowerCase());
-      if (isBanned(comment)) doomed.push(comment.id); // deleting a comment removes its replies too
+      if (isBanned(comment)) doomed.push(comment.id); // a deleted topic with replies is blanked; the feed hides it
       else doomed.push(...comment.replies.nodes.filter(isBanned).map((r) => r.id));
     }
   }

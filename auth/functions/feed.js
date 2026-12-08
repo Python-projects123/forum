@@ -7,7 +7,7 @@ import { FEED_CACHE_KEY, REPO, appGql } from "../lib/app.js";
 
 const CATEGORY_ID = "DIC_kwDOWJTJuc4DM1BD"; // Announcements: where giscus keeps the boards
 
-const POST = "id url createdAt lastEditedAt isMinimized bodyHTML bodyText author { login avatarUrl } reactions { totalCount }";
+const POST = "id url createdAt lastEditedAt deletedAt isMinimized bodyHTML bodyText author { login avatarUrl } reactions { totalCount }";
 
 function shape(post, board, topic) {
   return {
@@ -44,16 +44,23 @@ async function buildFeed(env) {
   for (const discussion of data.repository.discussions.nodes) {
     if (!discussion.title.startsWith("board:")) continue;
     const board = discussion.title.slice("board:".length);
+    // GitHub keeps a deleted topic that has replies, with its text blanked (deletedAt set).
+    // Leave those out, with their replies, and don't count them.
+    const hidden = (post) => post.isMinimized || post.deletedAt;
+    let topics = discussion.comments.totalCount;
     let replies = 0;
     for (const comment of discussion.comments.nodes) {
-      replies += comment.replies.totalCount;
-      if (comment.isMinimized) continue;
-      posts.push({ ...shape(comment, board, null), replyCount: comment.replies.totalCount });
-      for (const reply of comment.replies.nodes) {
-        if (!reply.isMinimized) posts.push(shape(reply, board, comment.id));
+      if (hidden(comment)) {
+        topics -= 1;
+        continue;
       }
+      const visible = comment.replies.nodes.filter((r) => !hidden(r));
+      const replyCount = comment.replies.totalCount - (comment.replies.nodes.length - visible.length);
+      replies += replyCount;
+      posts.push({ ...shape(comment, board, null), replyCount });
+      for (const reply of visible) posts.push(shape(reply, board, comment.id));
     }
-    boards[board] = { topics: discussion.comments.totalCount, replies, url: discussion.url };
+    boards[board] = { topics, replies, url: discussion.url };
   }
   posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { boards, posts, at: new Date().toISOString() };
