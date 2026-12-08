@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#191919">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("forum_theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");</script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,11 +24,13 @@
     <a class="back" id="topic-board" href="./">← All boards</a>
     <h1 id="topic-title">Loading…</h1>
     <p class="lede" id="topic-meta"></p>
-    <div id="topic"></div>
+    <div id="topic"><ul class="skeleton" role="status"><li><span class="visually-hidden">Loading</span><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
     <noscript><p class="lede">Topics need JavaScript. Turn it on, then reload.</p></noscript>
   </main>
   <script src="boards.js"></script>
+  <script src="theme.js"></script>
   <script src="auth.js"></script>
+  <script src="editor.js"></script>
   <script src="forum.js"></script>
 </body>
 </html>

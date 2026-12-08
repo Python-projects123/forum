@@ -65,11 +65,18 @@ function authorLink(user) {
   return user ? h("a", { className: "author", href: userUrl(user.login) }, user.login) : h("span", { className: "author" }, "deleted account");
 }
 
+// Grey placeholder rows while something loads (same markup as in the pages).
+function skeleton() {
+  return h("ul", { className: "skeleton", role: "status" },
+    h("li", {}, h("span", { className: "visually-hidden" }, "Loading"), h("i"), h("i")),
+    h("li", {}, h("i"), h("i")), h("li", {}, h("i"), h("i")));
+}
+
 // A message in place of a list: empty, not found, or an error with a way to try again.
 function status(container, message, retry) {
   container.replaceChildren(h("p", { className: "meta empty-state", role: retry ? "alert" : null }, message,
     retry && h("button", { type: "button", className: "manage", onClick: () => {
-      container.replaceChildren(h("p", { className: "meta empty-state" }, "Loading…"));
+      container.replaceChildren(skeleton());
       retry(container);
     } }, "Try again")));
 }
@@ -229,11 +236,13 @@ function replyBox(topic) {
   area.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); post(); }
   });
-  return h("div", { className: "reply-box" },
+  const box = h("div", { className: "reply-box" },
     h("p", { className: "label" }, "Your reply"),
     area,
     h("div", { className: "mine-actions" }, send, h("span", {}, "Ctrl+Enter posts")),
     note);
+  if (typeof addToolbar === "function") addToolbar(area);
+  return box;
 }
 
 // Search

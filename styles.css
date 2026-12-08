@@ -45,6 +45,27 @@
 
   --radius: 4px;
   --focus: 2px solid var(--accent);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --fast: 150ms;
+}
+
+/* Light theme: same roles, checked for AA on --bg and --surface.
+   text 16.5:1, text-2 6.1:1, text-3 5.5:1, accent 5.0:1, link 5.9:1, danger 6.3:1, line-strong 3.3:1.
+   The bright orange is only 2.8:1 on white, so light mode uses a deeper one. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #f0f0f0;
+  --line: #e4e4e4;
+  --line-strong: #8a8a8a;
+  --text: #1b1b1b;
+  --text-strong-2: #333333;
+  --text-2: #5f5f5f;
+  --text-3: #666666;
+  --accent: #c2410c;
+  --link: #0a5fc2;
+  --link-hover: #084a96;
+  --danger: #b42318;
 }
 
 * { box-sizing: border-box; }
@@ -182,7 +203,7 @@ footer a:hover { color: var(--accent); }
   .stat:empty { display: none; }
   #boards .replies:not(:empty)::before, #boards .last:not(:empty)::before { content: "·"; margin: 0 6px; }
   .no-posts .topics, .no-posts .replies { display: none; }
-  .no-posts .last::before { content: none; }
+  #boards .no-posts .last::before { content: none; }
 }
 
 .board-bar {
@@ -464,3 +485,57 @@ mark { background: none; color: var(--accent); }
 .site-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 
 .empty-state .manage { margin-left: 8px; }
+
+/* Hover and focus changes ease in instead of snapping */
+a, button, .login, .manage, textarea, input, select {
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Theme switch in the top bar */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text-2);
+}
+.theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.theme-toggle svg { display: block; }
+.site-right { display: flex; align-items: center; gap: 12px; }
+
+/* Loading placeholders: grey bars where rows will appear */
+.skeleton { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.skeleton li { padding: 16px 0; border-top: 1px solid var(--line); }
+.skeleton i { display: block; height: 10px; border-radius: 2px; background: var(--line); animation: pulse 1.2s var(--ease) infinite alternate; }
+.skeleton i + i { margin-top: 10px; width: 60%; }
+.skeleton li:nth-child(2) i { animation-delay: 80ms; }
+.skeleton li:nth-child(3) i { animation-delay: 160ms; }
+@keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
+
+/* Formatting toolbar over reply and edit boxes */
+.toolbar { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+.toolbar button {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.toolbar button:hover { color: var(--text); border-color: var(--line-strong); }
+.toolbar .tb-bold { font-weight: 500; }
+.toolbar .tb-italic { font-style: italic; }
+.toolbar .tb-code { font-family: var(--mono); font-size: var(--fs-xs); }
+.toolbar + textarea { margin-top: 2px; }
+
+@media (max-width: 520px) {
+  .who span { display: none; } /* phones: your picture only, so the bar fits on one line */
+  .account .quiet { white-space: nowrap; }
+  .site-right { gap: 8px; }
+}

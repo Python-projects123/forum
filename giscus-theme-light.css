@@ -1,0 +1,8 @@
+/* giscus theme for the forum in light mode: the standard light theme with underlined links. */
+@import url("https://giscus.app/themes/light.css");
+
+.gsc-comment .markdown a,
+.gsc-reply .markdown a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

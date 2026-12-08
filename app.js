@@ -103,7 +103,7 @@ function renderBoard() {
     "data-reactions-enabled": "1",
     "data-emit-metadata": "1",
     "data-input-position": "top",
-    "data-theme": new URL("giscus-theme.css", location.href).href,
+    "data-theme": forumTheme.giscusTheme(forumTheme.current()),
     "data-lang": "en",
   };
   for (const [key, value] of Object.entries(attributes)) {

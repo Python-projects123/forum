@@ -327,6 +327,7 @@ function renderComment(comment) {
     }, "quiet");
     actions.append(save, addImage, button("Cancel", cancel, "quiet"));
     item.append(area, actions);
+    if (typeof addToolbar === "function") addToolbar(area);
     queueMicrotask(() => {
       area.focus();
       area.setSelectionRange(area.value.length, area.value.length);
