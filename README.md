@@ -1,4 +1,4 @@
-# Forum
+# Boards
 
 A static forum hosted on GitHub Pages: https://python-projects123.github.io/forum
 

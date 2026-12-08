@@ -70,7 +70,8 @@ async function installationToken(env) {
   const { id } = await installation.json();
   const tokenResponse = await fetch(`${GITHUB}/app/installations/${id}/access_tokens`, { method: "POST", headers });
   if (!tokenResponse.ok) throw new Error("GitHub refused the app's access");
-  return (await tokenResponse.json()).token;
+  const { token, permissions } = await tokenResponse.json();
+  return { token, permissions };
 }
 
 export function onRequestOptions() {
@@ -99,7 +100,7 @@ export async function onRequestPost({ request, env }) {
   if (!ext) return reply(415, { error: "Only PNG, JPEG, GIF and WebP images can be uploaded." });
 
   try {
-    const token = await installationToken(env);
+    const { token, permissions } = await installationToken(env);
     const now = new Date();
     const month = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
     const path = `uploads/${month}/${login.toLowerCase()}-${crypto.randomUUID()}.${ext}`;
@@ -108,7 +109,11 @@ export async function onRequestPost({ request, env }) {
       headers: { ...UA, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ message: `Upload image from ${login}`, content: base64(bytes) }),
     });
-    if (!save.ok) throw new Error(`GitHub didn't save the image (${save.status})`);
+    if (!save.ok) {
+      const detail = (await save.json().catch(() => ({}))).message || "";
+      const access = permissions?.contents === "write" ? "" : ". The forum's GitHub App needs Contents: Read and write, accepted on its installation";
+      throw new Error(`GitHub didn't save the image (${save.status}${detail ? `: ${detail}` : ""})${access}`);
+    }
     await recordVisit(env, user, request, "upload");
     return reply(200, { url: `https://raw.githubusercontent.com/${REPO}/main/${path}` });
   } catch (error) {

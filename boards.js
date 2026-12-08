@@ -1,6 +1,9 @@
 // Forum configuration. Add a board by adding one line to BOARDS.
 // Each board is stored as one GitHub Discussion, created on its first post.
 
+// Site name, used in page titles.
+const SITE_NAME = "Boards";
+
 const BOARDS = [
   { slug: "general",   name: "General",   description: "Anything that doesn't fit somewhere else." },
   { slug: "help",      name: "Help",      description: "Ask a question, get an answer." },

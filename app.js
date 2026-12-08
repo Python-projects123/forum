@@ -13,10 +13,46 @@ function renderBoardList() {
     description.className = "meta";
     description.textContent = board.description;
 
-    link.append(name, description);
+    const text = document.createElement("span");
+    text.className = "board-text";
+    text.append(name, description);
+
+    const activity = document.createElement("span");
+    activity.className = "meta activity";
+    activity.dataset.slug = board.slug;
+
+    link.append(text, activity);
     item.append(link);
     list.append(item);
   }
+  loadActivity(list);
+}
+
+const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function ago(iso) {
+  const seconds = (new Date(iso) - Date.now()) / 1000;
+  const units = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return relativeTime.format(Math.round(seconds / size), unit);
+  }
+  return "just now";
+}
+
+// Post counts and last activity, from the sign-in helper. If it's unreachable the rows stay as they are.
+async function loadActivity(list) {
+  try {
+    const response = await fetch(`${AUTH_URL}/stats?b=${BOARDS.map((b) => b.slug).join(",")}`);
+    if (!response.ok) return;
+    const stats = await response.json();
+    for (const span of list.querySelectorAll(".activity")) {
+      const s = stats[span.dataset.slug];
+      span.textContent = s?.topics
+        ? [count(s.topics, "topic", "topics"), count(s.replies, "reply", "replies"), s.last && `active ${ago(s.last)}`].filter(Boolean).join(" · ")
+        : "No posts yet";
+    }
+  } catch {}
 }
 
 function renderBoard() {
@@ -26,7 +62,7 @@ function renderBoard() {
   const description = document.getElementById("board-description");
 
   if (!board) {
-    document.title = "Board not found · Forum";
+    document.title = `Board not found · ${SITE_NAME}`;
     title.textContent = "Board not found";
     description.textContent = "That board doesn't exist. Go back to all boards to pick another.";
     document.querySelector(".board-bar")?.remove();
@@ -35,7 +71,7 @@ function renderBoard() {
   }
 
   document.body.dataset.board = board.slug;
-  document.title = `${board.name} · Forum`;
+  document.title = `${board.name} · ${SITE_NAME}`;
   document.querySelector('meta[name="description"]')?.setAttribute("content", `${board.name}: ${board.description}`);
   title.textContent = board.name;
   description.textContent = board.description;
