@@ -87,8 +87,7 @@ function takeTokenFromUrl() {
 }
 
 function signIn() {
-  const back = location.href.split("#")[0];
-  location.href = `${AUTH_URL}/login?return=${encodeURIComponent(back)}`;
+  forumAuth.signIn();
 }
 
 function signOut(notice = "") {
