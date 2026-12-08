@@ -157,15 +157,12 @@ const isBanned = (type, value) => state.bans.some((b) => b.type === type && b.va
 async function ban(type, value, reason = "") {
   notify("");
   try {
-    await helper("/admin/ban", { method: "POST", body: JSON.stringify({ type, value, reason }) });
+    const { removed } = await helper("/admin/ban", { method: "POST", body: JSON.stringify({ type, value, reason }) });
     state.bans = state.bans.filter((b) => !(b.type === type && b.value === value.toLowerCase()));
     state.bans.unshift({ type, value: type === "login" ? value.toLowerCase() : value, reason, at: new Date().toISOString() });
-    let message = `Banned ${value} from signing in and uploading.`;
-    if (type === "login") {
-      message += (await githubBlock(value, true))
-        ? " Also blocked on GitHub, so they can't comment in your repos."
-        : " Couldn't block them on GitHub: give the forum's GitHub App the \"Block another user\" permission, then sign in again.";
-    }
+    let message = `Banned ${value}. Their comments are removed`;
+    message += removed === null ? " when a board is next opened." : `: ${removed} removed now, and any new ones when a board is opened.`;
+    if (type === "login" && (await githubBlock(value, true))) message += " Also blocked on GitHub.";
     notify(message);
     render();
   } catch (error) {

@@ -98,6 +98,17 @@ function renderBoard() {
     script.setAttribute(key, value);
   }
   document.getElementById("thread").append(script);
+  sweepBanned(board.slug);
+}
+
+// Ask the helper to remove any comments by banned accounts; reload the comments if it did.
+async function sweepBanned(slug) {
+  try {
+    const response = await fetch(`${AUTH_URL}/sweep?b=${encodeURIComponent(slug)}`);
+    const { removed } = await response.json();
+    const frame = document.querySelector("iframe.giscus-frame");
+    if (removed > 0 && frame) frame.src = frame.src;
+  } catch {}
 }
 
 if (document.getElementById("boards")) renderBoardList();

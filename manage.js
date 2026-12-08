@@ -155,8 +155,20 @@ async function saveEdit(id, body) {
   await afterChange();
 }
 
+// Deleting goes through the sign-in helper, which checks you wrote the comment (or are
+// the forum owner) and deletes it as the forum's GitHub App.
 async function deleteComment(id) {
-  await gql(`mutation($id: ID!) { deleteDiscussionComment(input: { id: $id }) { comment { id } } }`, { id });
+  const response = await fetch(`${AUTH_URL}/comments/delete`, {
+    method: "POST",
+    headers: { Authorization: `bearer ${manage.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    signOut(data.error || "Your sign-in expired. Sign in again to edit your comments.");
+    throw new Error("signed-out");
+  }
+  if (!response.ok) throw new Error(data.error || `couldn't delete (${response.status})`);
   manage.confirmingId = null;
   manage.notice = "Comment deleted.";
   await afterChange();
@@ -298,7 +310,7 @@ function renderComment(comment) {
     if (comment.viewerCanUpdate && comment.author?.login === manage.viewer) {
       actions.append(button("Edit", () => { Object.assign(manage, { editingId: comment.id, draft: null, confirmingId: null, notice: "" }); render(); }, "quiet"));
     }
-    if (comment.viewerCanDelete) {
+    if (isModerator() || comment.author?.login === manage.viewer) {
       actions.append(button("Delete", () => { stopEditing(); Object.assign(manage, { confirmingId: comment.id, notice: "" }); render(); }, "quiet"));
     }
   }

@@ -1,6 +1,7 @@
 // POST /admin/ban    { type: "login" | "ip", value, reason }  -> add a ban
 // DELETE /admin/ban  { type, value }                          -> lift a ban
 import { cors, reply, requireAdmin } from "../../lib/common.js";
+import { rebuildBanIndex, sweepBoards } from "../../lib/app.js";
 
 const IP_PATTERN = /^(\d{1,3}\.){3}\d{1,3}$|^[0-9a-f:]+$/i;
 const LOGIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
@@ -29,7 +30,16 @@ export async function onRequestPost({ request, env }) {
     at: new Date().toISOString(),
     by: user.login,
   }));
-  return reply(200, { ok: true });
+  // Remove what they've already posted. Their new comments are removed when a board is opened.
+  await rebuildBanIndex(env, ban);
+  let removed = null;
+  let sweepError;
+  try {
+    removed = await sweepBoards(env);
+  } catch (error) {
+    sweepError = error.message;
+  }
+  return reply(200, { ok: true, removed, sweepError });
 }
 
 export async function onRequestDelete({ request, env }) {
@@ -38,5 +48,6 @@ export async function onRequestDelete({ request, env }) {
   const ban = await readBan(request);
   if (!ban) return reply(400, { error: "Give a valid GitHub username or IP address." });
   await env.FORUM_KV.delete(`ban:${ban.type}:${ban.value}`);
+  await rebuildBanIndex(env, { ...ban, lifted: true });
   return reply(200, { ok: true });
 }
