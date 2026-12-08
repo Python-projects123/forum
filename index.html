@@ -18,8 +18,11 @@
 </head>
 <body>
   <main>
-    <h1>Boards</h1>
-    <p class="lede">Talk about projects, get help, share what you made. Sign in with GitHub to post.</p>
+    <header class="site-head">
+      <h1 class="wordmark"><a href="./">Boards</a></h1>
+      <div class="account" id="account"></div>
+    </header>
+    <p class="lede">Talk about projects, get help, share what you made.</p>
 
     <ul id="boards"></ul>
     <noscript><p class="lede">This forum needs JavaScript to show its boards. Turn it on, then reload.</p></noscript>
@@ -30,6 +33,7 @@
     </footer>
   </main>
   <script src="boards.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

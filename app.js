@@ -1,27 +1,39 @@
+// Home page: the board index. Counts fill in once the sign-in helper answers.
 function renderBoardList() {
   const list = document.getElementById("boards");
+  const head = document.createElement("li");
+  head.className = "board-head";
+  head.setAttribute("aria-hidden", "true");
+  for (const text of ["Board", "Topics", "Replies", "Last post"]) {
+    const cell = document.createElement("span");
+    cell.textContent = text;
+    head.append(cell);
+  }
+  list.append(head);
+
   for (const board of BOARDS) {
     const item = document.createElement("li");
     const link = document.createElement("a");
     link.href = `board.html?b=${encodeURIComponent(board.slug)}`;
-
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = board.name;
-
-    const description = document.createElement("span");
-    description.className = "meta";
-    description.textContent = board.description;
+    link.dataset.slug = board.slug;
 
     const text = document.createElement("span");
     text.className = "board-text";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = board.name;
+    const description = document.createElement("span");
+    description.className = "meta";
+    description.textContent = board.description;
     text.append(name, description);
 
-    const activity = document.createElement("span");
-    activity.className = "meta activity";
-    activity.dataset.slug = board.slug;
-
-    link.append(text, activity);
+    // Each count carries its unit for screen readers and narrow screens; wide screens show the column heading instead.
+    const cell = (className) => {
+      const span = document.createElement("span");
+      span.className = `stat ${className}`;
+      return span;
+    };
+    link.append(text, cell("topics"), cell("replies"), cell("last"));
     item.append(link);
     list.append(item);
   }
@@ -29,7 +41,6 @@ function renderBoardList() {
 }
 
 const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function ago(iso) {
   const seconds = (new Date(iso) - Date.now()) / 1000;
@@ -40,17 +51,29 @@ function ago(iso) {
   return "just now";
 }
 
-// Post counts and last activity, from the sign-in helper. If it's unreachable the rows stay as they are.
+function fillCount(span, n, one, many) {
+  const number = document.createElement("span");
+  number.textContent = n.toLocaleString("en");
+  const unit = document.createElement("span");
+  unit.className = "unit";
+  unit.textContent = ` ${n === 1 ? one : many}`;
+  span.replaceChildren(number, unit);
+}
+
+// Post counts and last activity, from the sign-in helper. If it's unreachable the columns stay empty.
 async function loadActivity(list) {
   try {
     const response = await fetch(`${AUTH_URL}/stats?b=${BOARDS.map((b) => b.slug).join(",")}`);
     if (!response.ok) return;
     const stats = await response.json();
-    for (const span of list.querySelectorAll(".activity")) {
-      const s = stats[span.dataset.slug];
-      span.textContent = s?.topics
-        ? [count(s.topics, "topic", "topics"), count(s.replies, "reply", "replies"), s.last && `active ${ago(s.last)}`].filter(Boolean).join(" · ")
-        : "No posts yet";
+    for (const link of list.querySelectorAll("a[data-slug]")) {
+      const s = stats[link.dataset.slug] || { topics: 0, replies: 0, last: null };
+      fillCount(link.querySelector(".topics"), s.topics, "topic", "topics");
+      fillCount(link.querySelector(".replies"), s.replies, "reply", "replies");
+      link.classList.toggle("no-posts", !s.topics);
+      const last = link.querySelector(".last");
+      last.textContent = s.topics && s.last ? ago(s.last) : "No posts yet";
+      if (s.last) last.title = new Date(s.last).toLocaleString("en");
     }
   } catch {}
 }

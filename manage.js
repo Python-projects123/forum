@@ -93,6 +93,8 @@ function signIn() {
 
 function signOut(notice = "") {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem("forum_user");
+  forumAuth.render();
   Object.assign(manage, { token: null, viewer: null, comments: [], editingId: null, draft: null, confirmingId: null, notice });
   els.panel.hidden = !notice;
   render();
@@ -235,6 +237,7 @@ function button(text, onClick, className = "") {
 
 function render() {
   const signedIn = Boolean(manage.token);
+  els.toggle.hidden = !signedIn; // signing in is the Login button in the top bar
   els.toggle.textContent = !signedIn ? "Sign in to edit your comments"
     : isModerator() ? (els.panel.hidden ? "Moderate" : "Hide moderation")
     : els.panel.hidden ? "Edit your comments" : "Hide your comments";
